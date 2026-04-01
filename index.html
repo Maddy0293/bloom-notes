@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#FDF6EE">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Bloom">
+<link rel="manifest" href="manifest.json">
+<title>Bloom — Notes & Journal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=Nunito:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --cream:#FDF6EE; --paper:#FFFAF4;
+  --blush:#F2CABB; --rose:#E8917A; --dusty:#C97B63;
+  --sage:#A8BFA8; --sage-dk:#4E9B5A;
+  --lav:#C4B8D9; --lav-dk:#7A5FB8;
+  --amber:#E8A020; --amber-dk:#B07810;
+  --red:#C94040; --red-lt:#FCE8E3;
+  --ink:#241A10; --ink-s:#6B5744; --ink-m:#A08878;
+  --sh:rgba(44,33,23,.09); --sh-md:rgba(44,33,23,.16);
+  --r:20px; --rb:16px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overscroll-behavior:none}
+body{
+  font-family:'Nunito',sans-serif;background:var(--cream);color:var(--ink);
+  max-width:430px;margin:0 auto;min-height:100vh;overflow-x:hidden;position:relative;
+}
+body::after{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse at 15% 0%,#F2CABB1A,transparent 55%),
+             radial-gradient(ellipse at 85% 100%,#C4B8D91A,transparent 55%);
+}
+
+/* ── SCREENS ── */
+.scr{display:none;flex-direction:column;min-height:100vh;position:relative;z-index:1}
+.scr.on{display:flex}
+
+/* ── INSTALL BANNER ── */
+#install-banner{
+  display:none;position:fixed;bottom:90px;left:16px;right:16px;z-index:500;
+  background:linear-gradient(135deg,var(--sage),var(--sage-dk));
+  border-radius:18px;padding:14px 16px;
+  box-shadow:0 6px 24px rgba(78,155,90,.35);
+  animation:slideUp .3s cubic-bezier(.22,.68,0,1.2);
+}
+#install-banner.show{display:flex;align-items:center;gap:12px}
+.ib-ico{font-size:26px}
+.ib-txt{flex:1}
+.ib-txt strong{display:block;font-size:14px;color:white;font-weight:700}
+.ib-txt span{font-size:11px;color:rgba(255,255,255,.8)}
+.ib-btn{
+  background:white;border:none;border-radius:10px;
+  padding:8px 14px;font-family:'Nunito',sans-serif;
+  font-size:13px;font-weight:700;color:var(--sage-dk);cursor:pointer;
+}
+.ib-close{background:transparent;border:none;color:white;font-size:18px;cursor:pointer;padding:4px}
+
+/* ── ALARM BANNER ── */
+#alarm-banner{
+  display:none;position:fixed;top:0;left:0;right:0;max-width:430px;margin:0 auto;
+  z-index:600;background:linear-gradient(135deg,var(--red),#8B1A1A);
+  padding:44px 18px 16px;box-shadow:0 4px 24px rgba(201,64,64,.5);
+}
+#alarm-banner.show{display:block;animation:shake .4s ease}
+.ab-inner{display:flex;align-items:center;gap:12px}
+.ab-ico{font-size:32px;animation:pulse 1s infinite}
+.ab-txt{flex:1}
+.ab-title{font-size:16px;font-weight:700;color:white}
+.ab-sub{font-size:12px;color:rgba(255,255,255,.8);margin-top:2px}
+.ab-dismiss{
+  background:white;border:none;border-radius:10px;
+  padding:8px 14px;font-family:'Nunito',sans-serif;
+  font-size:13px;font-weight:700;color:var(--red);cursor:pointer;
+}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+
+/* ── HEADER ── */
+.hdr{padding:52px 20px 10px;display:flex;align-items:flex-start;justify-content:space-between}
+.hdr-l h1{font-family:'Lora',serif;font-size:30px;color:var(--ink);line-height:1}
+.hdr-l h1 em{color:var(--dusty);font-style:italic}
+.hdr-l p{font-size:12px;color:var(--ink-m);margin-top:4px;font-weight:300}
+.hdr-r{display:flex;flex-direction:column;align-items:flex-end;gap:5px;padding-top:4px}
+.streak-pill{
+  display:flex;align-items:center;gap:5px;
+  background:linear-gradient(135deg,#EDE8F5,#F5F0FF);
+  padding:5px 11px;border-radius:20px;font-size:12px;font-weight:700;color:var(--lav-dk);
+}
+.priv-badge{
+  font-size:10px;background:#E0F2E0;color:var(--sage-dk);
+  padding:3px 8px;border-radius:10px;font-weight:700;
+}
+
+/* ── TABS ── */
+.tabs{
+  display:flex;background:var(--paper);border-radius:22px;
+  margin:0 16px 6px;padding:4px;box-shadow:0 2px 14px var(--sh);
+}
+.tab{
+  flex:1;border:none;background:transparent;padding:10px 4px;
+  border-radius:18px;cursor:pointer;display:flex;flex-direction:column;
+  align-items:center;gap:3px;transition:all .2s;font-family:'Nunito',sans-serif;
+}
+.tab:active{transform:scale(.95)}
+.tab.on{background:var(--cream);box-shadow:0 2px 8px var(--sh-md)}
+.t-ico{font-size:19px;line-height:1}
+.t-lbl{font-size:10px;font-weight:700;color:var(--ink-m);letter-spacing:.3px}
+.tab.on .t-lbl{color:var(--ink)}
+
+/* ── CONTENT ── */
+.content{flex:1;overflow-y:auto;padding:6px 16px 110px;-webkit-overflow-scrolling:touch}
+.panel{display:none}.panel.on{display:block}
+
+/* ── SEARCH ── */
+.sbar{
+  display:flex;align-items:center;gap:8px;background:var(--paper);
+  border:1.5px solid transparent;border-radius:14px;padding:10px 14px;
+  margin-bottom:12px;box-shadow:0 1px 6px var(--sh);transition:border-color .2s;
+}
+.sbar:focus-within{border-color:var(--blush)}
+.sbar input{border:none;background:transparent;width:100%;outline:none;
+  font-family:'Nunito',sans-serif;font-size:14px;color:var(--ink)}
+.sbar input::placeholder{color:var(--ink-m)}
+
+/* ── SORT ── */
+.sortrow{display:flex;gap:5px;margin-bottom:10px;justify-content:flex-end}
+.sb{font-size:11px;color:var(--ink-m);background:transparent;border:none;
+  cursor:pointer;padding:4px 9px;border-radius:9px;font-family:'Nunito';
+  font-weight:700;transition:all .15s}
+.sb.on{background:var(--blush);color:var(--dusty)}
+
+/* ── CARDS ── */
+.grid{display:flex;flex-direction:column;gap:10px}
+.card{
+  background:var(--paper);border-radius:var(--r);padding:14px 16px;
+  box-shadow:0 2px 12px var(--sh);cursor:pointer;position:relative;
+  overflow:hidden;border:1.5px solid transparent;
+  transition:transform .15s,box-shadow .15s;
+}
+.card:active{transform:scale(.98);box-shadow:0 1px 4px var(--sh)}
+.card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:var(--r) 0 0 var(--r)}
+.card.note::before{background:var(--rose)}
+.card.reminder::before{background:var(--sage-dk)}
+.card.journal::before{background:var(--lav-dk)}
+.card.done{opacity:.5}.card.done .ct{text-decoration:line-through}
+.card.overdue-card{border-color:#F2CABB}
+
+.chdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:5px}
+.ct{font-weight:700;font-size:15px;color:var(--ink);flex:1;padding-right:8px;line-height:1.3}
+.cbg{font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;white-space:nowrap;flex-shrink:0}
+.note .cbg{background:#FCE8E3;color:var(--dusty)}
+.reminder .cbg{background:#E0F2E0;color:var(--sage-dk)}
+.journal .cbg{background:#EDE8F5;color:var(--lav-dk)}
+
+.cp{font-size:13px;color:var(--ink-s);font-weight:400;line-height:1.5;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cm{display:flex;align-items:center;justify-content:space-between;margin-top:9px;font-size:11px;color:var(--ink-m)}
+.ca{display:flex;gap:3px}
+.ib{border:none;background:transparent;cursor:pointer;padding:5px;border-radius:9px;font-size:15px;line-height:1;transition:background .15s}
+.ib:active{background:var(--blush)}
+
+.rtime{display:flex;align-items:center;gap:4px;font-weight:700;font-size:12px;margin-top:6px;color:var(--sage-dk)}
+.rtime.od{color:var(--red)}
+.trow{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
+.tp{font-size:11px;padding:2px 8px;border-radius:10px;font-weight:600}
+
+/* ── SECTION HDR ── */
+.shdr{font-size:11px;font-weight:700;color:var(--ink-m);letter-spacing:.8px;text-transform:uppercase;margin:10px 0 8px}
+
+/* ── EMPTY ── */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:56px 20px;text-align:center;gap:8px}
+.ei{font-size:48px;opacity:.55}
+.empty h3{font-family:'Lora',serif;font-size:20px;color:var(--ink-s)}
+.empty p{font-size:13px;color:var(--ink-m);font-weight:400}
+
+/* ── FAB ── */
+.fab{
+  position:fixed;bottom:24px;right:20px;width:58px;height:58px;
+  border-radius:50%;border:none;cursor:pointer;display:flex;
+  align-items:center;justify-content:center;font-size:28px;
+  box-shadow:0 4px 20px var(--sh-md);transition:transform .2s;z-index:100;color:white;
+}
+.fab:active{transform:scale(.9)}
+
+/* ── OVERLAYS ── */
+.ov{display:none;position:fixed;inset:0;background:rgba(36,26,16,.4);
+  backdrop-filter:blur(8px);z-index:200;align-items:flex-end}
+.ov.on{display:flex;animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideUp{from{transform:translateY(28px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+.sheet{
+  background:var(--paper);border-radius:28px 28px 0 0;width:100%;
+  max-height:93vh;overflow-y:auto;padding:20px 20px 50px;
+  animation:slideUp .25s cubic-bezier(.22,.68,0,1.2);
+}
+.handle{width:38px;height:4px;background:var(--blush);border-radius:2px;margin:0 auto 16px}
+.stitle{font-family:'Lora',serif;font-size:22px;color:var(--ink);margin-bottom:16px}
+.stitle em{font-style:italic}
+
+/* ── FORM ── */
+.fg{margin-bottom:14px}
+.fl{display:block;font-size:11px;font-weight:700;color:var(--ink-m);letter-spacing:.8px;text-transform:uppercase;margin-bottom:5px}
+.fi,.fta,.fse{
+  width:100%;background:var(--cream);border:1.5px solid transparent;
+  border-radius:13px;padding:11px 14px;font-family:'Nunito',sans-serif;
+  font-size:15px;color:var(--ink);outline:none;transition:border-color .2s;-webkit-appearance:none;
+}
+.fi:focus,.fta:focus,.fse:focus{border-color:var(--blush)}
+.fta{resize:none;line-height:1.6;min-height:110px}
+
+/* Colors */
+.crow{display:flex;gap:8px}
+.csw{width:30px;height:30px;border-radius:50%;border:2px solid transparent;cursor:pointer;transition:transform .15s}
+.csw.on{border-color:var(--ink);transform:scale(1.2)}
+
+/* Chips */
+.chiprow{display:flex;flex-wrap:wrap;gap:5px}
+.chip{padding:5px 11px;border-radius:20px;font-size:12px;font-weight:600;
+  cursor:pointer;border:1.5px solid transparent;background:var(--cream);color:var(--ink-s);transition:all .15s}
+.chip.on{background:var(--blush);color:var(--dusty);border-color:var(--rose)}
+
+/* Priority */
+.prow{display:flex;gap:6px}
+.pri{flex:1;padding:9px 4px;border-radius:12px;border:1.5px solid transparent;
+  background:var(--cream);cursor:pointer;font-size:12px;font-weight:700;
+  text-align:center;transition:all .15s;font-family:'Nunito'}
+.pri[data-p=low].on{background:#E0F2E0;border-color:var(--sage-dk);color:var(--sage-dk)}
+.pri[data-p=medium].on{background:#FFF3E0;border-color:var(--amber);color:var(--amber-dk)}
+.pri[data-p=high].on{background:var(--red-lt);border-color:var(--rose);color:var(--dusty)}
+
+/* Mood */
+.mrow{display:flex;gap:6px}
+.mood{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:9px 3px;border-radius:13px;cursor:pointer;border:1.5px solid transparent;
+  background:var(--cream);transition:all .15s;font-size:20px}
+.mood span:last-child{font-size:10px;color:var(--ink-m);font-weight:700}
+.mood.on{border-color:var(--lav);background:#EDE8F5}
+
+/* Toggle */
+.togrow{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}
+.toglbl{font-size:14px;color:var(--ink-s);font-weight:600}
+.tog{position:relative;width:44px;height:26px}
+.tog input{opacity:0;width:0;height:0}
+.togsl{position:absolute;inset:0;background:var(--blush);border-radius:13px;cursor:pointer;transition:background .2s}
+.togsl::before{content:'';position:absolute;width:20px;height:20px;left:3px;bottom:3px;
+  background:white;border-radius:50%;transition:transform .2s;box-shadow:0 1px 4px var(--sh-md)}
+.tog input:checked+.togsl{background:var(--sage-dk)}
+.tog input:checked+.togsl::before{transform:translateX(18px)}
+
+/* Prompt */
+.pbox{background:linear-gradient(135deg,#EDE8F5,#F5F0FF80);border-radius:14px;
+  padding:12px 14px;margin-bottom:13px;font-family:'Lora',serif;font-style:italic;
+  font-size:14px;color:var(--lav-dk);line-height:1.5;position:relative}
+.pbox::before{content:'"';font-size:44px;position:absolute;top:-8px;left:10px;opacity:.18;font-family:'Lora',serif}
+
+/* Buttons */
+.savebtn{width:100%;padding:14px;border:none;border-radius:var(--rb);
+  font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;
+  cursor:pointer;color:white;margin-top:8px;
+  box-shadow:0 4px 16px var(--sh-md);transition:transform .15s}
+.savebtn:active{transform:scale(.97)}
+.sn{background:linear-gradient(135deg,var(--rose),var(--dusty))}
+.sr{background:linear-gradient(135deg,var(--sage),var(--sage-dk))}
+.sj{background:linear-gradient(135deg,var(--lav),var(--lav-dk))}
+.cancelbtn{width:100%;padding:11px;border:none;background:transparent;
+  font-family:'Nunito',sans-serif;font-size:13px;color:var(--ink-m);cursor:pointer}
+.delbtn{flex:1;padding:13px;border:none;border-radius:var(--rb);font-family:'Nunito',sans-serif;
+  font-size:14px;font-weight:700;cursor:pointer;color:white;
+  background:linear-gradient(135deg,#E8A0A0,var(--red));box-shadow:0 4px 16px var(--sh-md)}
+.editbtn{flex:1;padding:13px;border:none;border-radius:var(--rb);font-family:'Nunito',sans-serif;
+  font-size:14px;font-weight:700;cursor:pointer;color:white;box-shadow:0 4px 16px var(--sh-md)}
+.vbtns{display:flex;gap:8px;margin-top:16px}
+
+/* Toast */
+.toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%) translateY(14px);
+  background:var(--ink);color:white;padding:10px 20px;border-radius:22px;font-size:13px;
+  font-weight:600;z-index:999;opacity:0;transition:opacity .2s,transform .2s;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* Alarm indicator on card */
+.alarm-dot{display:inline-block;width:8px;height:8px;background:var(--sage-dk);
+  border-radius:50%;margin-right:5px;animation:pulse2 2s infinite}
+@keyframes pulse2{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* View sheet */
+.vbody{font-size:15px;color:var(--ink-s);line-height:1.7;white-space:pre-wrap}
+.vmeta{font-size:11px;color:var(--ink-m);margin-bottom:13px}
+
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-thumb{background:var(--blush);border-radius:2px}
+</style>
+</head>
+<body>
+
+<!-- ════════ INSTALL BANNER ════════ -->
+<div id="install-banner">
+  <span class="ib-ico">📲</span>
+  <div class="ib-txt">
+    <strong>Install Bloom on your phone</strong>
+    <span>Tap to add to your home screen</span>
+  </div>
+  <button class="ib-btn" id="ib-install-btn">Install</button>
+  <button class="ib-close" id="ib-close-btn">✕</button>
+</div>
+
+<!-- ════════ ALARM BANNER ════════ -->
+<div id="alarm-banner">
+  <div class="ab-inner">
+    <span class="ab-ico">🔔</span>
+    <div class="ab-txt">
+      <div class="ab-title" id="alarm-title">Reminder</div>
+      <div class="ab-sub" id="alarm-sub"></div>
+    </div>
+    <button class="ab-dismiss" onclick="dismissAlarm()">Dismiss</button>
+  </div>
+</div>
+
+<!-- ════════ MAIN SCREEN ════════ -->
+<div class="scr on" id="main">
+  <div class="hdr">
+    <div class="hdr-l">
+      <h1>bloom <em>notes</em></h1>
+      <p id="hdr-date"></p>
+    </div>
+    <div class="hdr-r">
+      <div class="streak-pill">🔥 <span id="streak-n">0</span> day streak</div>
+      <div class="priv-badge">🔒 100% Private</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab on" id="t-notes" onclick="switchTab('notes')">
+      <span class="t-ico">🌸</span><span class="t-lbl">Notes</span>
+    </button>
+    <button class="tab" id="t-reminders" onclick="switchTab('reminders')">
+      <span class="t-ico">🔔</span><span class="t-lbl">Remind</span>
+    </button>
+    <button class="tab" id="t-journal" onclick="switchTab('journal')">
+      <span class="t-ico">🌙</span><span class="t-lbl">Journal</span>
+    </button>
+  </div>
+
+  <div class="content">
+    <!-- NOTES -->
+    <div class="panel on" id="p-notes">
+      <div class="sbar"><span>🔍</span><input type="text" id="ns" placeholder="Search notes…" oninput="renderNotes()"></div>
+      <div class="sortrow">
+        <button class="sb on" id="sn-new" onclick="setSort('n','new')">Newest</button>
+        <button class="sb" id="sn-az" onclick="setSort('n','az')">A–Z</button>
+        <button class="sb" id="sn-pin" onclick="setSort('n','pin')">⭐ Pinned</button>
+      </div>
+      <div class="grid" id="notes-list"></div>
+    </div>
+
+    <!-- REMINDERS -->
+    <div class="panel" id="p-reminders">
+      <div class="sbar"><span>🔍</span><input type="text" id="rs" placeholder="Search reminders…" oninput="renderReminders()"></div>
+      <div class="sortrow">
+        <button class="sb on" id="sr-time" onclick="setSort('r','time')">By Time</button>
+        <button class="sb" id="sr-pri" onclick="setSort('r','pri')">Priority</button>
+      </div>
+      <div id="rem-list"></div>
+    </div>
+
+    <!-- JOURNAL -->
+    <div class="panel" id="p-journal">
+      <div class="grid" id="journal-list"></div>
+    </div>
+  </div>
+</div>
+
+<button class="fab" id="fab" onclick="fabClick()">＋</button>
+
+<!-- ════════ NOTE MODAL ════════ -->
+<div class="ov" id="o-note">
+  <div class="sheet">
+    <div class="handle"></div>
+    <div class="stitle" id="note-ttl">New <em>Note</em></div>
+    <div class="fg"><label class="fl">Title</label>
+      <input class="fi" id="n-title" type="text" placeholder="Give it a name…" maxlength="80"></div>
+    <div class="fg"><label class="fl">Content</label>
+      <textarea class="fta" id="n-body" placeholder="Write anything…" rows="5"></textarea></div>
+    <div class="fg"><label class="fl">Card Colour</label>
+      <div class="crow" id="n-colors">
+        <div class="csw on" style="background:#FFFAF4" data-c="#FFFAF4" onclick="pickC(this,'n')"></div>
+        <div class="csw" style="background:#FCE8E3" data-c="#FCE8E3" onclick="pickC(this,'n')"></div>
+        <div class="csw" style="background:#E0F2E0" data-c="#E0F2E0" onclick="pickC(this,'n')"></div>
+        <div class="csw" style="background:#EDE8F5" data-c="#EDE8F5" onclick="pickC(this,'n')"></div>
+        <div class="csw" style="background:#FFF8E1" data-c="#FFF8E1" onclick="pickC(this,'n')"></div>
+        <div class="csw" style="background:#E3F4F4" data-c="#E3F4F4" onclick="pickC(this,'n')"></div>
+      </div></div>
+    <div class="fg"><label class="fl">Tags</label>
+      <div class="chiprow" id="n-tags">
+        <div class="chip" onclick="tog(this)">🏠 Personal</div>
+        <div class="chip" onclick="tog(this)">💼 Work</div>
+        <div class="chip" onclick="tog(this)">💡 Idea</div>
+        <div class="chip" onclick="tog(this)">📚 Learn</div>
+        <div class="chip" onclick="tog(this)">💰 Finance</div>
+        <div class="chip" onclick="tog(this)">🌿 Health</div>
+      </div></div>
+    <div class="togrow">
+      <span class="toglbl">⭐ Pin this note</span>
+      <label class="tog"><input type="checkbox" id="n-pin"><div class="togsl"></div></label>
+    </div>
+    <button class="savebtn sn" onclick="saveNote()">Save Note 🌸</button>
+    <button class="cancelbtn" onclick="closeOv('o-note')">Cancel</button>
+  </div>
+</div>
+
+<!-- ════════ REMINDER MODAL ════════ -->
+<div class="ov" id="o-rem">
+  <div class="sheet">
+    <div class="handle"></div>
+    <div class="stitle">New <em style="color:var(--sage-dk)">Reminder</em></div>
+    <div class="fg"><label class="fl">What to remember</label>
+      <input class="fi" id="r-title" type="text" placeholder="e.g. Take medicine…" maxlength="100"></div>
+    <div class="fg"><label class="fl">Details (optional)</label>
+      <textarea class="fta" id="r-body" placeholder="Any extra info…" rows="3" style="min-height:80px"></textarea></div>
+    <div class="fg"><label class="fl">Date & Time</label>
+      <input class="fi" id="r-dt" type="datetime-local"></div>
+    <div class="fg"><label class="fl">Priority</label>
+      <div class="prow">
+        <button class="pri on" data-p="low" onclick="pickP(this)">🟢 Low</button>
+        <button class="pri" data-p="medium" onclick="pickP(this)">🟡 Medium</button>
+        <button class="pri" data-p="high" onclick="pickP(this)">🔴 High</button>
+      </div></div>
+    <div class="fg"><label class="fl">Repeat</label>
+      <select class="fse" id="r-repeat">
+        <option value="none">No repeat</option>
+        <option value="daily">Daily</option>
+        <option value="weekly">Weekly</option>
+        <option value="monthly">Monthly</option>
+      </select></div>
+
+    <div style="background:#E0F2E0;border-radius:13px;padding:11px 13px;margin-bottom:14px;font-size:12px;color:var(--sage-dk);font-weight:600;line-height:1.5">
+      🔔 <strong>How alarms work:</strong> Bloom fires a loud alarm when the app is open. For alarms when the app is closed, leave the app running in the background — or use your OnePlus Clock as a backup for critical reminders.
+    </div>
+
+    <button class="savebtn sr" onclick="saveReminder()">Set Reminder 🔔</button>
+    <button class="cancelbtn" onclick="closeOv('o-rem')">Cancel</button>
+  </div>
+</div>
+
+<!-- ════════ JOURNAL MODAL ════════ -->
+<div class="ov" id="o-jour">
+  <div class="sheet">
+    <div class="handle"></div>
+    <div class="stitle">Today's <em style="color:var(--lav-dk)">Entry</em></div>
+    <div class="pbox" id="j-prompt">What made you smile today?</div>
+    <div class="fg"><label class="fl">How are you feeling?</label>
+      <div class="mrow" id="j-moods">
+        <div class="mood" data-m="😊" onclick="pickM(this)"><span>😊</span><span>Happy</span></div>
+        <div class="mood" data-m="😌" onclick="pickM(this)"><span>😌</span><span>Calm</span></div>
+        <div class="mood" data-m="😔" onclick="pickM(this)"><span>😔</span><span>Low</span></div>
+        <div class="mood" data-m="😤" onclick="pickM(this)"><span>😤</span><span>Stressed</span></div>
+        <div class="mood" data-m="🤩" onclick="pickM(this)"><span>🤩</span><span>Excited</span></div>
+      </div></div>
+    <div class="fg"><label class="fl">Entry</label>
+      <textarea class="fta" id="j-body" placeholder="Let your thoughts flow…" rows="7" style="min-height:150px"></textarea></div>
+    <div class="fg"><label class="fl">Gratitude — one line</label>
+      <input class="fi" id="j-grat" type="text" placeholder="I'm grateful for…"></div>
+    <div class="fg"><label class="fl">Tags</label>
+      <div class="chiprow" id="j-tags">
+        <div class="chip" onclick="tog(this)">🌱 Growth</div>
+        <div class="chip" onclick="tog(this)">💪 Win</div>
+        <div class="chip" onclick="tog(this)">❤️ Love</div>
+        <div class="chip" onclick="tog(this)">🌊 Tough day</div>
+        <div class="chip" onclick="tog(this)">💭 Reflection</div>
+      </div></div>
+    <button class="savebtn sj" onclick="saveJournal()">Save Entry 🌙</button>
+    <button class="cancelbtn" onclick="closeOv('o-jour')">Cancel</button>
+  </div>
+</div>
+
+<!-- ════════ VIEW MODAL ════════ -->
+<div class="ov" id="o-view">
+  <div class="sheet">
+    <div class="handle"></div>
+    <div id="view-inner"></div>
+    <div class="vbtns">
+      <button class="editbtn" id="v-edit" onclick="editFV()">✏️ Edit</button>
+      <button class="delbtn" onclick="delFV()">🗑 Delete</button>
+    </div>
+    <button class="cancelbtn" onclick="closeOv('o-view')">Close</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════
+let N = JSON.parse(localStorage.getItem('bloom_n')||'[]');
+let R = JSON.parse(localStorage.getItem('bloom_r')||'[]');
+let J = JSON.parse(localStorage.getItem('bloom_j')||'[]');
+let activeTab='notes', editId=null, viewId=null, viewType=null;
+let sortN='new', sortR='time';
+let noteColor='#FFFAF4', selMood='';
+let deferredPrompt=null, alarmTimer=null;
+
+const PROMPTS=[
+  "What made you smile today?",
+  "Describe one thing you're proud of.",
+  "What are you looking forward to tomorrow?",
+  "What challenged you — and what did you learn?",
+  "Write about a moment of kindness today.",
+  "Name 3 things that brought you peace.",
+  "What do you want to let go of today?",
+  "How did you take care of yourself today?",
+  "What surprised you today?",
+  "Write a line to your future self.",
+  "What's one thing you'd tell a friend who felt like you do today?",
+  "Describe your happiest moment this week."
+];
+
+// ═══════════════════════════════════════
+// PWA INSTALL
+// ═══════════════════════════════════════
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  // Show banner after 1.5s
+  setTimeout(() => {
+    const b = document.getElementById('install-banner');
+    b.classList.add('show');
+  }, 1500);
+});
+
+document.getElementById('ib-install-btn').onclick = async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('install-banner').classList.remove('show');
+  if (outcome === 'accepted') toast('Bloom installed! 🌸 Check your home screen');
+};
+
+document.getElementById('ib-close-btn').onclick = () => {
+  document.getElementById('install-banner').classList.remove('show');
+};
+
+window.addEventListener('appinstalled', () => {
+  document.getElementById('install-banner').classList.remove('show');
+  toast('Bloom is on your home screen! 🌸');
+});
+
+// ═══════════════════════════════════════
+// ALARM ENGINE — polls every 30s
+// ═══════════════════════════════════════
+function startAlarmEngine() {
+  checkAlarms();
+  alarmTimer = setInterval(checkAlarms, 30000);
+}
+
+function checkAlarms() {
+  const now = new Date();
+  R.filter(r => !r.done && r.datetime && !r._fired).forEach(r => {
+    const rt = new Date(r.datetime);
+    const diff = (rt - now) / 1000; // seconds
+    // Fire if within 0–60 second window
+    if (diff >= -60 && diff <= 60) {
+      r._fired = true;
+      fireAlarm(r);
+    }
+  });
+  // Also show persistent banner for overdue high-priority
+  R.filter(r => !r.done && r.priority === 'high' && r.datetime).forEach(r => {
+    const rt = new Date(r.datetime);
+    const minsOver = (now - rt) / 60000;
+    if (minsOver > 0 && minsOver < 1440 && !r._bannerShown) {
+      r._bannerShown = true;
+      fireAlarm(r, true);
+    }
+  });
+}
+
+let activeAlarms = [];
+
+function fireAlarm(r, isOverdue = false) {
+  activeAlarms.push(r.id);
+  const banner = document.getElementById('alarm-banner');
+  document.getElementById('alarm-title').textContent = r.title;
+  document.getElementById('alarm-sub').textContent = isOverdue
+    ? `⚠️ Overdue — ${fmtDT(r.datetime)}`
+    : `🔔 Reminder time — ${fmtDT(r.datetime)}`;
+  banner.classList.add('show');
+
+  // Vibrate
+  if ('vibrate' in navigator) {
+    navigator.vibrate([400, 200, 400, 200, 400]);
+  }
+
+  // Browser notification (if allowed — no external service, purely local)
+  if (Notification.permission === 'granted') {
+    new Notification(`🔔 ${r.title}`, {
+      body: r.notes || (isOverdue ? 'Overdue reminder' : 'Time for your reminder'),
+      tag: r.id,
+      requireInteraction: r.priority === 'high'
+    });
+  }
+
+  // Auto-dismiss low priority after 10s
+  if (r.priority === 'low') {
+    setTimeout(() => banner.classList.remove('show'), 10000);
+  }
+}
+
+function dismissAlarm() {
+  document.getElementById('alarm-banner').classList.remove('show');
+  if ('vibrate' in navigator) navigator.vibrate(0);
+  activeAlarms = [];
+}
+
+// Request notification permission silently on first reminder save
+function askNotifPermission() {
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission();
+  }
+}
+
+// ═══════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════
+function init() {
+  const d = new Date();
+  document.getElementById('hdr-date').textContent =
+    d.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'});
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  }
+
+  seedIfEmpty();
+  renderNotes(); renderReminders(); renderJournal(); updateStreak();
+  startAlarmEngine();
+
+  // Re-check repeated reminders that fired before
+  // (clear _fired flags for ones not yet dismissed as done)
+  R.forEach(r => { delete r._fired; delete r._bannerShown; });
+}
+
+// ═══════════════════════════════════════
+// TAB
+// ═══════════════════════════════════════
+const FAB_STYLES = {
+  notes:'linear-gradient(135deg,var(--rose),var(--dusty))',
+  reminders:'linear-gradient(135deg,var(--sage),var(--sage-dk))',
+  journal:'linear-gradient(135deg,var(--lav),var(--lav-dk))'
+};
+
+function switchTab(tab) {
+  activeTab = tab;
+  ['notes','reminders','journal'].forEach(t => {
+    document.getElementById('t-'+t).classList.toggle('on', t===tab);
+    document.getElementById('p-'+t).classList.toggle('on', t===tab);
+  });
+  document.getElementById('fab').style.background = FAB_STYLES[tab];
+}
+
+function fabClick() {
+  if (activeTab==='notes') openNoteSheet();
+  else if (activeTab==='reminders') openRemSheet();
+  else openJourSheet();
+}
+
+// ═══════════════════════════════════════
+// OVERLAYS
+// ═══════════════════════════════════════
+function closeOv(id) { document.getElementById(id).classList.remove('on'); }
+document.querySelectorAll('.ov').forEach(o =>
+  o.addEventListener('click', e => { if(e.target===o) o.classList.remove('on'); })
+);
+
+// ═══════════════════════════════════════
+// NOTES
+// ═══════════════════════════════════════
+function openNoteSheet(fill=null) {
+  editId = fill ? fill.id : null;
+  document.getElementById('n-title').value = fill?.title||'';
+  document.getElementById('n-body').value = fill?.content||'';
+  document.getElementById('n-pin').checked = fill?.pinned||false;
+  noteColor = fill?.color||'#FFFAF4';
+  document.querySelectorAll('#n-colors .csw').forEach(c=>c.classList.toggle('on',c.dataset.c===noteColor));
+  document.querySelectorAll('#n-tags .chip').forEach(c=>c.classList.toggle('on',(fill?.tags||[]).includes(c.textContent)));
+  document.getElementById('note-ttl').innerHTML = fill ? 'Edit <em>Note</em>' : 'New <em>Note</em>';
+  closeOv('o-view');
+  document.getElementById('o-note').classList.add('on');
+}
+
+function pickC(el, pfx) {
+  document.querySelectorAll(`#${pfx}-colors .csw`).forEach(c=>c.classList.remove('on'));
+  el.classList.add('on'); noteColor=el.dataset.c;
+}
+
+function saveNote() {
+  const title=document.getElementById('n-title').value.trim();
+  const content=document.getElementById('n-body').value.trim();
+  if (!title&&!content) { toast('Write something first 🌸'); return; }
+  const tags=[...document.querySelectorAll('#n-tags .chip.on')].map(c=>c.textContent);
+  const pinned=document.getElementById('n-pin').checked;
+  const obj={title,content,tags,pinned,color:noteColor,updatedAt:Date.now()};
+  if (editId) {
+    const i=N.findIndex(n=>n.id===editId);
+    if(i>-1) N[i]={...N[i],...obj};
+  } else {
+    N.unshift({id:uid(),createdAt:Date.now(),...obj});
+  }
+  save(); renderNotes(); closeOv('o-note'); closeOv('o-view');
+  toast(editId?'Note updated ✨':'Note saved 🌸'); editId=null;
+}
+
+function renderNotes() {
+  const q=(document.getElementById('ns').value||'').toLowerCase();
+  let list=N.filter(n=>!q||(n.title+' '+n.content).toLowerCase().includes(q));
+  if(sortN==='az') list.sort((a,b)=>(a.title||'').localeCompare(b.title||''));
+  else if(sortN==='pin') list.sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0));
+  else list.sort((a,b)=>b.updatedAt-a.updatedAt);
+  const el=document.getElementById('notes-list');
+  if(!list.length){el.innerHTML=emptyH('🌸','No notes yet','Tap + to add your first note');return;}
+  el.innerHTML=list.map(n=>`
+    <div class="card note" style="background:${n.color||'var(--paper)'}" onclick="viewItem('note','${n.id}')">
+      <div class="chdr">
+        <div class="ct">${n.pinned?'⭐ ':''}${x(n.title||'Untitled')}</div>
+        <span class="cbg">Note</span>
+      </div>
+      ${n.content?`<div class="cp">${x(n.content)}</div>`:''}
+      ${n.tags?.length?`<div class="trow">${n.tags.map(t=>`<span class="tp" style="background:#FCE8E3;color:var(--dusty)">${t}</span>`).join('')}</div>`:''}
+      <div class="cm"><span>${rel(n.updatedAt)}</span>
+        <div class="ca">
+          <button class="ib" onclick="event.stopPropagation();togglePin('${n.id}')">⭐</button>
+          <button class="ib" onclick="event.stopPropagation();openNoteSheet(N.find(n=>n.id==='${n.id}'))">✏️</button>
+          <button class="ib" onclick="event.stopPropagation();delNote('${n.id}')">🗑</button>
+        </div></div>
+    </div>`).join('');
+}
+
+function togglePin(id) {
+  const n=N.find(n=>n.id===id);
+  if(n){n.pinned=!n.pinned;save();renderNotes();toast(n.pinned?'Pinned ⭐':'Unpinned')}
+}
+function delNote(id) {
+  N=N.filter(n=>n.id!==id);save();renderNotes();closeOv('o-view');toast('Deleted');
+}
+
+// ═══════════════════════════════════════
+// REMINDERS
+// ═══════════════════════════════════════
+function openRemSheet(fill=null) {
+  editId=fill?fill.id:null;
+  document.getElementById('r-title').value=fill?.title||'';
+  document.getElementById('r-body').value=fill?.notes||'';
+  document.getElementById('r-repeat').value=fill?.repeat||'none';
+  document.querySelectorAll('.pri').forEach(b=>b.classList.toggle('on',b.dataset.p===(fill?.priority||'low')));
+  const dt=fill?.datetime||new Date(Date.now()+3600000).toISOString().slice(0,16);
+  document.getElementById('r-dt').value=dt;
+  closeOv('o-view');
+  document.getElementById('o-rem').classList.add('on');
+}
+
+function pickP(el) {
+  document.querySelectorAll('.pri').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');
+}
+
+function saveReminder() {
+  const title=document.getElementById('r-title').value.trim();
+  if(!title){toast('Add a reminder title 🔔');return;}
+  const dt=document.getElementById('r-dt').value;
+  const pri=document.querySelector('.pri.on')?.dataset.p||'low';
+  const notes_t=document.getElementById('r-body').value.trim();
+  const repeat=document.getElementById('r-repeat').value;
+  const obj={title,datetime:dt,priority:pri,notes:notes_t,repeat,updatedAt:Date.now()};
+  if(editId){
+    const i=R.findIndex(r=>r.id===editId);
+    if(i>-1) R[i]={...R[i],...obj,_fired:false,_bannerShown:false};
+  } else {
+    R.unshift({id:uid(),createdAt:Date.now(),done:false,_fired:false,...obj});
+  }
+  save(); renderReminders(); closeOv('o-rem'); closeOv('o-view');
+  toast(editId?'Reminder updated ✨':'Reminder set 🔔');
+  editId=null;
+  askNotifPermission();
+}
+
+function renderReminders() {
+  const q=(document.getElementById('rs').value||'').toLowerCase();
+  let all=R.filter(r=>!q||r.title?.toLowerCase().includes(q));
+  const now=Date.now();
+  const pO={high:0,medium:1,low:2};
+  let overdue=all.filter(r=>!r.done&&r.datetime&&new Date(r.datetime).getTime()<=now);
+  let upcoming=all.filter(r=>!r.done&&(!r.datetime||new Date(r.datetime).getTime()>now));
+  let done=all.filter(r=>r.done);
+  if(sortR==='pri'){
+    [overdue,upcoming,done].forEach(a=>a.sort((a,b)=>pO[a.priority]-pO[b.priority]));
+  } else {
+    [overdue,upcoming].forEach(a=>a.sort((a,b)=>new Date(a.datetime||0)-new Date(b.datetime||0)));
+  }
+  const el=document.getElementById('rem-list');
+  if(!all.length){el.innerHTML=emptyH('🔔','No reminders yet','Tap + to set your first reminder');return;}
+  const pI={low:'🟢',medium:'🟡',high:'🔴'};
+  const pBg={low:'#E0F2E0',medium:'#FFF3E0',high:'#FCE8E3'};
+  const pTx={low:'var(--sage-dk)',medium:'var(--amber-dk)',high:'var(--dusty)'};
+  const mk=(r,od=false)=>`
+    <div class="card reminder${r.done?' done':''}${od?' overdue-card':''}" onclick="viewItem('reminder','${r.id}')">
+      <div class="chdr">
+        <div class="ct">${od?'<span class="alarm-dot"></span>':''}${x(r.title)}</div>
+        <span class="cbg" style="background:${pBg[r.priority]};color:${pTx[r.priority]}">${pI[r.priority]} ${r.priority}</span>
+      </div>
+      ${r.notes?`<div class="cp">${x(r.notes)}</div>`:''}
+      ${r.datetime?`<div class="rtime${od?' od':''}">🕐 ${fmtDT(r.datetime)}${r.repeat!=='none'?' · 🔁 '+r.repeat:''}</div>`:''}
+      <div class="cm">
+        <span>${od?'⚠️ Overdue':r.done?'✅ Done':''}</span>
+        <div class="ca">
+          <button class="ib" onclick="event.stopPropagation();toggleDone('${r.id}')">${r.done?'↩️':'✅'}</button>
+          <button class="ib" onclick="event.stopPropagation();openRemSheet(R.find(r=>r.id==='${r.id}'))">✏️</button>
+          <button class="ib" onclick="event.stopPropagation();delRem('${r.id}')">🗑</button>
+        </div>
+      </div>
+    </div>`;
+  let html='';
+  if(overdue.length) html+=`<div class="shdr">⚠️ Overdue</div><div class="grid">${overdue.map(r=>mk(r,true)).join('')}</div>`;
+  if(upcoming.length) html+=`<div class="shdr" style="margin-top:${overdue.length?'12px':'0'}">Upcoming</div><div class="grid">${upcoming.map(r=>mk(r)).join('')}</div>`;
+  if(done.length) html+=`<div class="shdr" style="margin-top:12px">Completed</div><div class="grid">${done.map(r=>mk(r)).join('')}</div>`;
+  el.innerHTML=html;
+}
+
+function toggleDone(id) {
+  const r=R.find(r=>r.id===id);
+  if(r){r.done=!r.done;save();renderReminders();toast(r.done?'Done! ✅':'Marked pending')}
+}
+function delRem(id) {
+  R=R.filter(r=>r.id!==id);save();renderReminders();closeOv('o-view');toast('Deleted');
+}
+
+// ═══════════════════════════════════════
+// JOURNAL
+// ═══════════════════════════════════════
+function pickM(el) {
+  document.querySelectorAll('#j-moods .mood').forEach(m=>m.classList.remove('on'));
+  el.classList.add('on'); selMood=el.dataset.m;
+}
+
+function openJourSheet(fill=null) {
+  editId=fill?fill.id:null; selMood=fill?.mood||'';
+  document.getElementById('j-body').value=fill?.content||'';
+  document.getElementById('j-grat').value=fill?.gratitude||'';
+  document.getElementById('j-prompt').textContent=fill?.prompt||PROMPTS[Math.floor(Math.random()*PROMPTS.length)];
+  document.querySelectorAll('#j-moods .mood').forEach(m=>m.classList.toggle('on',m.dataset.m===selMood));
+  document.querySelectorAll('#j-tags .chip').forEach(c=>c.classList.toggle('on',(fill?.tags||[]).includes(c.textContent)));
+  closeOv('o-view');
+  document.getElementById('o-jour').classList.add('on');
+}
+
+function saveJournal() {
+  const content=document.getElementById('j-body').value.trim();
+  if(!content){toast('Write something today 🌙');return;}
+  const grat=document.getElementById('j-grat').value.trim();
+  const tags=[...document.querySelectorAll('#j-tags .chip.on')].map(c=>c.textContent);
+  const prompt=document.getElementById('j-prompt').textContent;
+  const obj={content,gratitude:grat,mood:selMood,tags,prompt,updatedAt:Date.now()};
+  if(editId){
+    const i=J.findIndex(j=>j.id===editId);
+    if(i>-1) J[i]={...J[i],...obj};
+  } else {
+    J.unshift({id:uid(),createdAt:Date.now(),...obj});
+  }
+  save(); renderJournal(); updateStreak(); closeOv('o-jour'); closeOv('o-view');
+  toast(editId?'Entry updated ✨':'Entry saved 🌙'); editId=null;
+}
+
+function renderJournal() {
+  const el=document.getElementById('journal-list');
+  if(!J.length){el.innerHTML=emptyH('🌙','Start your journal','Write your first entry today');return;}
+  el.innerHTML=J.map(j=>`
+    <div class="card journal" onclick="viewItem('journal','${j.id}')">
+      <div class="chdr">
+        <div class="ct">${j.mood||'📓'} ${fmtDate(j.createdAt)}</div>
+        <span class="cbg">Journal</span>
+      </div>
+      <div class="cp">${x(j.content)}</div>
+      ${j.gratitude?`<div style="margin-top:6px;font-size:12px;color:var(--sage-dk);font-weight:600">🙏 ${x(j.gratitude)}</div>`:''}
+      ${j.tags?.length?`<div class="trow">${j.tags.map(t=>`<span class="tp" style="background:#EDE8F5;color:var(--lav-dk)">${t}</span>`).join('')}</div>`:''}
+      <div class="cm"><span>${rel(j.createdAt)}</span>
+        <div class="ca">
+          <button class="ib" onclick="event.stopPropagation();openJourSheet(J.find(j=>j.id==='${j.id}'))">✏️</button>
+          <button class="ib" onclick="event.stopPropagation();delJour('${j.id}')">🗑</button>
+        </div></div>
+    </div>`).join('');
+}
+
+function delJour(id) {
+  J=J.filter(j=>j.id!==id);save();renderJournal();updateStreak();closeOv('o-view');toast('Deleted');
+}
+
+function updateStreak() {
+  const dates=[...new Set(J.map(j=>new Date(j.createdAt).toDateString()))];
+  let s=0,d=new Date(); d.setHours(0,0,0,0);
+  for(let i=0;i<365;i++){if(dates.includes(d.toDateString())){s++;d.setDate(d.getDate()-1);}else break;}
+  document.getElementById('streak-n').textContent=s;
+}
+
+// ═══════════════════════════════════════
+// VIEW ITEM
+// ═══════════════════════════════════════
+function viewItem(type,id) {
+  viewId=id; viewType=type;
+  let item,html='',btnC='';
+  if(type==='note'){
+    item=N.find(n=>n.id===id);if(!item)return;
+    html=`<div style="font-family:'Lora',serif;font-size:21px;font-weight:600;margin-bottom:4px">${item.pinned?'⭐ ':''}${x(item.title||'Untitled')}</div>
+      <div class="vmeta">Note · ${fmtDate(item.updatedAt)}</div>
+      <div class="vbody">${x(item.content||'(empty)')}</div>
+      ${item.tags?.length?`<div class="trow" style="margin-top:13px">${item.tags.map(t=>`<span class="tp" style="background:#FCE8E3;color:var(--dusty)">${t}</span>`).join('')}</div>`:''}`;
+    btnC='linear-gradient(135deg,var(--rose),var(--dusty))';
+  } else if(type==='reminder'){
+    item=R.find(r=>r.id===id);if(!item)return;
+    const pI={low:'🟢',medium:'🟡',high:'🔴'};
+    html=`<div style="font-family:'Lora',serif;font-size:21px;font-weight:600;margin-bottom:4px">${x(item.title)}</div>
+      <div class="vmeta">Reminder · ${pI[item.priority]} ${item.priority} priority${item.done?' · ✅ Done':''}</div>
+      ${item.notes?`<div class="vbody" style="margin-bottom:11px">${x(item.notes)}</div>`:''}
+      ${item.datetime?`<div style="color:var(--sage-dk);font-size:14px;font-weight:700;margin-bottom:5px">🕐 ${fmtDT(item.datetime)}</div>`:''}
+      ${item.repeat!=='none'?`<div style="font-size:13px;color:var(--ink-m)">🔁 Repeats ${item.repeat}</div>`:''}`;
+    btnC='linear-gradient(135deg,var(--sage),var(--sage-dk))';
+  } else {
+    item=J.find(j=>j.id===id);if(!item)return;
+    html=`<div style="font-family:'Lora',serif;font-size:21px;font-weight:600;margin-bottom:4px">${item.mood||'📓'} ${fmtDate(item.createdAt)}</div>
+      ${item.prompt?`<div style="font-family:'Lora',serif;font-style:italic;font-size:13px;color:var(--lav-dk);margin-bottom:11px">"${x(item.prompt)}"</div>`:''}
+      <div class="vbody">${x(item.content)}</div>
+      ${item.gratitude?`<div style="margin-top:11px;padding:10px 13px;background:#E0F2E0;border-radius:12px;font-size:13px;color:var(--sage-dk);font-weight:700">🙏 ${x(item.gratitude)}</div>`:''}
+      ${item.tags?.length?`<div class="trow" style="margin-top:11px">${item.tags.map(t=>`<span class="tp" style="background:#EDE8F5;color:var(--lav-dk)">${t}</span>`).join('')}</div>`:''}`;
+    btnC='linear-gradient(135deg,var(--lav),var(--lav-dk))';
+  }
+  document.getElementById('view-inner').innerHTML=html;
+  document.getElementById('v-edit').style.background=btnC;
+  document.getElementById('o-view').classList.add('on');
+}
+
+function editFV() {
+  if(viewType==='note') openNoteSheet(N.find(n=>n.id===viewId));
+  else if(viewType==='reminder') openRemSheet(R.find(r=>r.id===viewId));
+  else openJourSheet(J.find(j=>j.id===viewId));
+}
+function delFV() {
+  if(!confirm('Delete this?')) return;
+  if(viewType==='note') delNote(viewId);
+  else if(viewType==='reminder') delRem(viewId);
+  else delJour(viewId);
+}
+
+// ═══════════════════════════════════════
+// SORT
+// ═══════════════════════════════════════
+function setSort(tab,mode) {
+  if(tab==='n'){
+    sortN=mode;
+    document.querySelectorAll('[id^="sn-"]').forEach(b=>b.classList.remove('on'));
+    document.getElementById('sn-'+mode)?.classList.add('on');
+    renderNotes();
+  } else {
+    sortR=mode;
+    document.querySelectorAll('[id^="sr-"]').forEach(b=>b.classList.remove('on'));
+    document.getElementById('sr-'+mode)?.classList.add('on');
+    renderReminders();
+  }
+}
+
+// ═══════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════
+function tog(el){el.classList.toggle('on')}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function save(){
+  localStorage.setItem('bloom_n',JSON.stringify(N));
+  localStorage.setItem('bloom_r',JSON.stringify(R));
+  localStorage.setItem('bloom_j',JSON.stringify(J));
+}
+function x(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function rel(ts){
+  const d=Math.floor((Date.now()-ts)/1000);
+  if(d<60)return'just now';
+  if(d<3600)return Math.floor(d/60)+'m ago';
+  if(d<86400)return Math.floor(d/3600)+'h ago';
+  if(d<604800)return Math.floor(d/86400)+'d ago';
+  return new Date(ts).toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+}
+function fmtDate(ts){return new Date(ts).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}
+function fmtDT(str){
+  if(!str)return'';
+  const d=new Date(str);
+  return d.toLocaleDateString('en-IN',{day:'numeric',month:'short'})+' at '+
+         d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true});
+}
+function emptyH(i,t,s){return`<div class="empty"><div class="ei">${i}</div><h3>${t}</h3><p>${s}</p></div>`}
+
+let _tt;
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(_tt);_tt=setTimeout(()=>t.classList.remove('show'),2400);
+}
+
+// ═══════════════════════════════════════
+// SEED
+// ═══════════════════════════════════════
+function seedIfEmpty(){
+  if(N.length||J.length||R.length)return;
+  N=[{id:uid(),title:'Welcome to Bloom 🌸',content:'Everything you write here stays 100% on your device. No accounts, no cloud, no one else can see this.',tags:['💡 Idea'],pinned:true,color:'#FCE8E3',createdAt:Date.now(),updatedAt:Date.now()}];
+  R=[{id:uid(),title:'Set your first reminder',datetime:new Date(Date.now()+3600000).toISOString().slice(0,16),priority:'medium',notes:'Bloom will alert you when the app is open. Keep it running in the background for timely reminders.',repeat:'none',done:false,_fired:false,createdAt:Date.now(),updatedAt:Date.now()}];
+  J=[{id:uid(),content:"First entry. Here's to building a habit of reflection — private, calm, and all mine.",gratitude:'A fresh start',mood:'🤩',tags:['🌱 Growth'],prompt:'What are you looking forward to?',createdAt:Date.now(),updatedAt:Date.now()}];
+  save();
+}
+
+init();
+</script>
+</body>
+</html>
